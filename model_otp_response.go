@@ -1,7 +1,7 @@
 /*
 otp OTP API
 
-Public API for sending and verifying one-time passwords. Authenticate every request with your API key as a Bearer token. The delivery channel is chosen by your account routing; you only pass the recipient. The code itself is never returned by the API.  Errors are always `{\"error\": {\"type\", \"message\", \"details\"?}}`.  Every send, resend and status response carries `completion`. `code` means the user enters a code and you call verify. Every non-WhatsApp channel and WhatsApp under the template mode deliver it directly; WhatsApp under code-back instead returns an `action_url` (a wa.me link) the user opens to send us a prefilled message, and we reply with the code. `inbound` means that prefilled message itself approves the OTP: there is no code, and you learn the outcome by polling `GET /otp/:id` or from the `otp.approved` webhook. Which WhatsApp mode applies is configured per account.  If your app uses one of the mobile SDKs, the device verifies against the client API and receives a `verification_token` instead of a result. Exchange that token here, with your server key (`POST /verifications/exchange`), to learn which recipient was verified. What an app tells your backend about its own verification is unverifiable, so the token is the whole security model.
+Public API for sending and verifying one-time passwords. Authenticate every request with your API key as a Bearer token. The delivery channel is chosen by your account routing unless the send request pins one with `channel`. The code itself is never returned by the API.  Errors are always `{\"error\": {\"type\", \"message\", \"details\"?}}`.  Every send, resend and status response carries `completion`. `code` means the user enters a code and you call verify. Every non-WhatsApp channel and WhatsApp under the template mode deliver it directly; WhatsApp under code-back instead returns an `action_url` (a wa.me link) the user opens to send us a prefilled message, and we reply with the code. `inbound` means that prefilled message itself approves the OTP: there is no code, and you learn the outcome by polling `GET /otp/:id` or from the `otp.approved` webhook. Which WhatsApp mode applies is configured per account.  If your app uses one of the mobile SDKs, the device verifies against the client API and receives a `verification_token` instead of a result. Exchange that token here, with your server key (`POST /verifications/exchange`), to learn which recipient was verified. What an app tells your backend about its own verification is unverifiable, so the token is the whole security model.
 
 API version: 1.0.0
 */
@@ -12,6 +12,7 @@ package otp
 
 import (
 	"encoding/json"
+	"time"
 	"bytes"
 	"fmt"
 )
@@ -22,11 +23,16 @@ var _ MappedNullable = &OtpResponse{}
 // OtpResponse struct for OtpResponse
 type OtpResponse struct {
 	OtpId string `json:"otp_id"`
+	// An OTP that was not verified before expires_at reads expired.
 	Status Status `json:"status"`
 	// Channel the OTP was dispatched on; null until routed.
 	Channel NullableChannel `json:"channel"`
 	// Recipient with the middle digits masked.
 	MaskedRecipient string `json:"masked_recipient"`
+	// When this OTP expires.
+	ExpiresAt time.Time `json:"expires_at"`
+	// When a resend will be accepted. A hint, not a promise: a channel disabled since the send can refuse where this said available. Null when the OTP can no longer be resent at all (resolved, expired, or out of attempts).
+	ResendAvailableAt NullableTime `json:"resend_available_at"`
 	// WhatsApp link the user opens: they send us the prefilled message and we reply with the code over WhatsApp (completion \"code\") or approve the OTP on that message (completion \"inbound\"). Present only when dispatched on the whatsapp channel; null otherwise. Null under the template mode, where the code is pushed directly and the flow is the same as SMS.
 	ActionUrl NullableString `json:"action_url,omitempty"`
 	// How this OTP completes. \"code\": the user enters the code and you call POST /otp/verify. \"inbound\": the user opens action_url and sends the prefilled WhatsApp message; that message approves the OTP, no code is sent. Poll GET /otp/:id or take the otp.approved webhook.
@@ -39,12 +45,14 @@ type _OtpResponse OtpResponse
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewOtpResponse(otpId string, status Status, channel NullableChannel, maskedRecipient string, completion Completion) *OtpResponse {
+func NewOtpResponse(otpId string, status Status, channel NullableChannel, maskedRecipient string, expiresAt time.Time, resendAvailableAt NullableTime, completion Completion) *OtpResponse {
 	this := OtpResponse{}
 	this.OtpId = otpId
 	this.Status = status
 	this.Channel = channel
 	this.MaskedRecipient = maskedRecipient
+	this.ExpiresAt = expiresAt
+	this.ResendAvailableAt = resendAvailableAt
 	this.Completion = completion
 	return &this
 }
@@ -155,6 +163,56 @@ func (o *OtpResponse) SetMaskedRecipient(v string) {
 	o.MaskedRecipient = v
 }
 
+// GetExpiresAt returns the ExpiresAt field value
+func (o *OtpResponse) GetExpiresAt() time.Time {
+	if o == nil {
+		var ret time.Time
+		return ret
+	}
+
+	return o.ExpiresAt
+}
+
+// GetExpiresAtOk returns a tuple with the ExpiresAt field value
+// and a boolean to check if the value has been set.
+func (o *OtpResponse) GetExpiresAtOk() (*time.Time, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return &o.ExpiresAt, true
+}
+
+// SetExpiresAt sets field value
+func (o *OtpResponse) SetExpiresAt(v time.Time) {
+	o.ExpiresAt = v
+}
+
+// GetResendAvailableAt returns the ResendAvailableAt field value
+// If the value is explicit nil, the zero value for time.Time will be returned
+func (o *OtpResponse) GetResendAvailableAt() time.Time {
+	if o == nil || o.ResendAvailableAt.Get() == nil {
+		var ret time.Time
+		return ret
+	}
+
+	return *o.ResendAvailableAt.Get()
+}
+
+// GetResendAvailableAtOk returns a tuple with the ResendAvailableAt field value
+// and a boolean to check if the value has been set.
+// NOTE: If the value is an explicit nil, `nil, true` will be returned
+func (o *OtpResponse) GetResendAvailableAtOk() (*time.Time, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return o.ResendAvailableAt.Get(), o.ResendAvailableAt.IsSet()
+}
+
+// SetResendAvailableAt sets field value
+func (o *OtpResponse) SetResendAvailableAt(v time.Time) {
+	o.ResendAvailableAt.Set(&v)
+}
+
 // GetActionUrl returns the ActionUrl field value if set, zero value otherwise (both if not set or set to explicit null).
 func (o *OtpResponse) GetActionUrl() string {
 	if o == nil || IsNil(o.ActionUrl.Get()) {
@@ -235,6 +293,8 @@ func (o OtpResponse) ToMap() (map[string]interface{}, error) {
 	toSerialize["status"] = o.Status
 	toSerialize["channel"] = o.Channel.Get()
 	toSerialize["masked_recipient"] = o.MaskedRecipient
+	toSerialize["expires_at"] = o.ExpiresAt
+	toSerialize["resend_available_at"] = o.ResendAvailableAt.Get()
 	if o.ActionUrl.IsSet() {
 		toSerialize["action_url"] = o.ActionUrl.Get()
 	}
@@ -251,6 +311,8 @@ func (o *OtpResponse) UnmarshalJSON(data []byte) (err error) {
 		"status",
 		"channel",
 		"masked_recipient",
+		"expires_at",
+		"resend_available_at",
 		"completion",
 	}
 

@@ -1,7 +1,7 @@
 /*
 otp OTP API
 
-Public API for sending and verifying one-time passwords. Authenticate every request with your API key as a Bearer token. The delivery channel is chosen by your account routing; you only pass the recipient. The code itself is never returned by the API.  Errors are always `{\"error\": {\"type\", \"message\", \"details\"?}}`.  Every send, resend and status response carries `completion`. `code` means the user enters a code and you call verify. Every non-WhatsApp channel and WhatsApp under the template mode deliver it directly; WhatsApp under code-back instead returns an `action_url` (a wa.me link) the user opens to send us a prefilled message, and we reply with the code. `inbound` means that prefilled message itself approves the OTP: there is no code, and you learn the outcome by polling `GET /otp/:id` or from the `otp.approved` webhook. Which WhatsApp mode applies is configured per account.  If your app uses one of the mobile SDKs, the device verifies against the client API and receives a `verification_token` instead of a result. Exchange that token here, with your server key (`POST /verifications/exchange`), to learn which recipient was verified. What an app tells your backend about its own verification is unverifiable, so the token is the whole security model.
+Public API for sending and verifying one-time passwords. Authenticate every request with your API key as a Bearer token. The delivery channel is chosen by your account routing unless the send request pins one with `channel`. The code itself is never returned by the API.  Errors are always `{\"error\": {\"type\", \"message\", \"details\"?}}`.  Every send, resend and status response carries `completion`. `code` means the user enters a code and you call verify. Every non-WhatsApp channel and WhatsApp under the template mode deliver it directly; WhatsApp under code-back instead returns an `action_url` (a wa.me link) the user opens to send us a prefilled message, and we reply with the code. `inbound` means that prefilled message itself approves the OTP: there is no code, and you learn the outcome by polling `GET /otp/:id` or from the `otp.approved` webhook. Which WhatsApp mode applies is configured per account.  If your app uses one of the mobile SDKs, the device verifies against the client API and receives a `verification_token` instead of a result. Exchange that token here, with your server key (`POST /verifications/exchange`), to learn which recipient was verified. What an app tells your backend about its own verification is unverifiable, so the token is the whole security model.
 
 API version: 1.0.0
 */
@@ -22,9 +22,12 @@ var _ MappedNullable = &VerifyResponse{}
 // VerifyResponse struct for VerifyResponse
 type VerifyResponse struct {
 	OtpId string `json:"otp_id"`
+	// An OTP that was not verified before expires_at reads expired.
 	Status Status `json:"status"`
 	// Whether the submitted code matched.
 	Matched bool `json:"matched"`
+	// Verify attempts left on this OTP, so you can warn before the last one. Null once the OTP is resolved.
+	AttemptsRemaining NullableInt32 `json:"attempts_remaining"`
 }
 
 type _VerifyResponse VerifyResponse
@@ -33,11 +36,12 @@ type _VerifyResponse VerifyResponse
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewVerifyResponse(otpId string, status Status, matched bool) *VerifyResponse {
+func NewVerifyResponse(otpId string, status Status, matched bool, attemptsRemaining NullableInt32) *VerifyResponse {
 	this := VerifyResponse{}
 	this.OtpId = otpId
 	this.Status = status
 	this.Matched = matched
+	this.AttemptsRemaining = attemptsRemaining
 	return &this
 }
 
@@ -121,6 +125,32 @@ func (o *VerifyResponse) SetMatched(v bool) {
 	o.Matched = v
 }
 
+// GetAttemptsRemaining returns the AttemptsRemaining field value
+// If the value is explicit nil, the zero value for int32 will be returned
+func (o *VerifyResponse) GetAttemptsRemaining() int32 {
+	if o == nil || o.AttemptsRemaining.Get() == nil {
+		var ret int32
+		return ret
+	}
+
+	return *o.AttemptsRemaining.Get()
+}
+
+// GetAttemptsRemainingOk returns a tuple with the AttemptsRemaining field value
+// and a boolean to check if the value has been set.
+// NOTE: If the value is an explicit nil, `nil, true` will be returned
+func (o *VerifyResponse) GetAttemptsRemainingOk() (*int32, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return o.AttemptsRemaining.Get(), o.AttemptsRemaining.IsSet()
+}
+
+// SetAttemptsRemaining sets field value
+func (o *VerifyResponse) SetAttemptsRemaining(v int32) {
+	o.AttemptsRemaining.Set(&v)
+}
+
 func (o VerifyResponse) MarshalJSON() ([]byte, error) {
 	toSerialize,err := o.ToMap()
 	if err != nil {
@@ -134,6 +164,7 @@ func (o VerifyResponse) ToMap() (map[string]interface{}, error) {
 	toSerialize["otp_id"] = o.OtpId
 	toSerialize["status"] = o.Status
 	toSerialize["matched"] = o.Matched
+	toSerialize["attempts_remaining"] = o.AttemptsRemaining.Get()
 	return toSerialize, nil
 }
 
@@ -145,6 +176,7 @@ func (o *VerifyResponse) UnmarshalJSON(data []byte) (err error) {
 		"otp_id",
 		"status",
 		"matched",
+		"attempts_remaining",
 	}
 
 	allProperties := make(map[string]interface{})

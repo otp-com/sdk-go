@@ -6,7 +6,7 @@ Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**GetOtpStatus**](OTPAPI.md#GetOtpStatus) | **Get** /api/v1/otp/{otp_id} | Fetch the current status of an OTP.
 [**ResendOtp**](OTPAPI.md#ResendOtp) | **Post** /api/v1/otp/resend | Resend a pending OTP, escalating the channel if configured.
-[**SendOtp**](OTPAPI.md#SendOtp) | **Post** /api/v1/otp/send | Start an OTP: routes a channel and dispatches the code.
+[**SendOtp**](OTPAPI.md#SendOtp) | **Post** /api/v1/otp/send | Start an OTP: routes a channel (unless you pin one) and dispatches the code.
 [**VerifyOtp**](OTPAPI.md#VerifyOtp) | **Post** /api/v1/otp/verify | Verify a code against a pending OTP.
 
 
@@ -151,7 +151,7 @@ Name | Type | Description  | Notes
 
 > OtpResponse SendOtp(ctx).SendRequest(sendRequest).IdempotencyKey(idempotencyKey).Execute()
 
-Start an OTP: routes a channel and dispatches the code.
+Start an OTP: routes a channel (unless you pin one) and dispatches the code.
 
 
 

@@ -7,6 +7,7 @@ Name | Type | Description | Notes
 **Recipient** | **string** | Phone number (E.164) or email address to deliver the OTP to. | 
 **Locale** | Pointer to **NullableString** | BCP-47 locale for the message template; falls back to the app default. | [optional] 
 **ClientIp** | Pointer to **NullableString** | IP address of the end user who triggered this OTP (IPv4 or IPv6). Strongly recommended: requests without it share a much tighter per-app rate limit, and it feeds abuse protection for your own traffic. Private/reserved addresses count as absent. | [optional] 
+**Channel** | Pointer to [**NullableChannel**](Channel.md) | Pins the send to one channel. Omit it or send null to let your routing choose (recommended). A pinned OTP is never moved to another channel by the automatic escalation, including an unclicked WhatsApp link. A channel that is not enabled for your app and the recipient&#39;s country answers 409, and no other channel is tried. A resend without channel advances along your routing order even when the send was pinned, so send channel again on each resend to stay on it. | [optional] 
 
 ## Methods
 
@@ -117,6 +118,41 @@ HasClientIp returns a boolean if a field has been set.
 `func (o *SendRequest) UnsetClientIp()`
 
 UnsetClientIp ensures that no value is present for ClientIp, not even an explicit nil
+### GetChannel
+
+`func (o *SendRequest) GetChannel() Channel`
+
+GetChannel returns the Channel field if non-nil, zero value otherwise.
+
+### GetChannelOk
+
+`func (o *SendRequest) GetChannelOk() (*Channel, bool)`
+
+GetChannelOk returns a tuple with the Channel field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetChannel
+
+`func (o *SendRequest) SetChannel(v Channel)`
+
+SetChannel sets Channel field to given value.
+
+### HasChannel
+
+`func (o *SendRequest) HasChannel() bool`
+
+HasChannel returns a boolean if a field has been set.
+
+### SetChannelNil
+
+`func (o *SendRequest) SetChannelNil(b bool)`
+
+ SetChannelNil sets the value for Channel to be an explicit nil
+
+### UnsetChannel
+`func (o *SendRequest) UnsetChannel()`
+
+UnsetChannel ensures that no value is present for Channel, not even an explicit nil
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

@@ -5,15 +5,16 @@
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **OtpId** | **string** |  | 
-**Status** | [**Status**](Status.md) |  | 
+**Status** | [**Status**](Status.md) | An OTP that was not verified before expires_at reads expired. | 
 **MaskedRecipient** | **string** | Recipient with the middle digits masked. | 
+**ExpiresAt** | **time.Time** | When this OTP expires, so a resume can rebuild its countdown. | 
 **Completion** | [**Completion**](Completion.md) | How this OTP completes. \&quot;code\&quot;: the user enters the code and you call POST /otp/verify. \&quot;inbound\&quot;: the user opens action_url and sends the prefilled WhatsApp message; that message approves the OTP, no code is sent. Poll GET /otp/:id or take the otp.approved webhook. | 
 
 ## Methods
 
 ### NewOtpStatusResponse
 
-`func NewOtpStatusResponse(otpId string, status Status, maskedRecipient string, completion Completion, ) *OtpStatusResponse`
+`func NewOtpStatusResponse(otpId string, status Status, maskedRecipient string, expiresAt time.Time, completion Completion, ) *OtpStatusResponse`
 
 NewOtpStatusResponse instantiates a new OtpStatusResponse object
 This constructor will assign default values to properties that have it defined,
@@ -86,6 +87,26 @@ and a boolean to check if the value has been set.
 `func (o *OtpStatusResponse) SetMaskedRecipient(v string)`
 
 SetMaskedRecipient sets MaskedRecipient field to given value.
+
+
+### GetExpiresAt
+
+`func (o *OtpStatusResponse) GetExpiresAt() time.Time`
+
+GetExpiresAt returns the ExpiresAt field if non-nil, zero value otherwise.
+
+### GetExpiresAtOk
+
+`func (o *OtpStatusResponse) GetExpiresAtOk() (*time.Time, bool)`
+
+GetExpiresAtOk returns a tuple with the ExpiresAt field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetExpiresAt
+
+`func (o *OtpStatusResponse) SetExpiresAt(v time.Time)`
+
+SetExpiresAt sets ExpiresAt field to given value.
 
 
 ### GetCompletion
